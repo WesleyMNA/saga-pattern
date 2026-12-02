@@ -28,6 +28,13 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Transaction {
 
+    public Transaction(Account account, TransactionType type, BigDecimal amount, LocalDateTime createdAt) {
+        this.account = account;
+        this.type = type;
+        this.amount = amount;
+        this.createdAt = createdAt;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, updatable = false)
