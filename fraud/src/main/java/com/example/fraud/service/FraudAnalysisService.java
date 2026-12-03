@@ -6,6 +6,7 @@ import com.example.fraud.exception.FraudAnalysisProcessingConflictException;
 import com.example.fraud.exception.InvalidTransferException;
 import com.example.fraud.repository.FraudAnalysisRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
+@Slf4j
 public class FraudAnalysisService {
 
     private static final int MAX_ACCOUNT_NUMBER_LENGTH = 50;
@@ -28,10 +30,16 @@ public class FraudAnalysisService {
             String destinationAccountNumber,
             BigDecimal amount
     ) {
+        log.info("Starting fraud analysis transferId={}", transferId);
         validateTransfer(transferId, sourceAccountNumber, destinationAccountNumber, amount);
 
         Optional<FraudAnalysis> existingAnalysis = fraudAnalysisRepository.findByTransferId(transferId);
         if (existingAnalysis.isPresent()) {
+            log.info(
+                    "Returning existing fraud analysis for duplicate transferId={} status={}",
+                    transferId,
+                    existingAnalysis.get().getStatus()
+            );
             return existingAnalysis.get();
         }
 
@@ -44,6 +52,14 @@ public class FraudAnalysisService {
             );
         } catch (FraudAnalysisProcessingConflictException exception) {
             return fraudAnalysisRepository.findByTransferId(transferId)
+                    .map(analysis -> {
+                        log.info(
+                                "Returning analysis created by concurrent request transferId={} status={}",
+                                transferId,
+                                analysis.getStatus()
+                        );
+                        return analysis;
+                    })
                     .orElseThrow(() -> exception);
         }
     }
