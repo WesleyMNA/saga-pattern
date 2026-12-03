@@ -1,6 +1,5 @@
 package com.example.fraud.service;
 
-import com.example.fraud.dto.FraudAnalysisOutcome;
 import com.example.fraud.entity.FraudAnalysis;
 import com.example.fraud.enums.FraudStatus;
 import com.example.fraud.exception.FraudAnalysisProcessingConflictException;
@@ -29,7 +28,7 @@ public class FraudAnalysisTransactionService {
     private final List<FraudRule> fraudRules;
 
     @Transactional
-    public FraudAnalysisOutcome analyze(
+    public FraudAnalysis analyze(
             UUID transferId,
             String sourceAccountNumber,
             String destinationAccountNumber,
@@ -37,7 +36,7 @@ public class FraudAnalysisTransactionService {
     ) {
         Optional<FraudAnalysis> existingAnalysis = fraudAnalysisRepository.findByTransferId(transferId);
         if (existingAnalysis.isPresent()) {
-            return new FraudAnalysisOutcome(existingAnalysis.get(), false);
+            return existingAnalysis.get();
         }
 
         var windowStart = LocalDateTime.now().minusMinutes(1);
@@ -65,7 +64,7 @@ public class FraudAnalysisTransactionService {
         );
 
         try {
-            return new FraudAnalysisOutcome(fraudAnalysisRepository.saveAndFlush(analysis), true);
+            return fraudAnalysisRepository.saveAndFlush(analysis);
         } catch (DataIntegrityViolationException | PersistenceException exception) {
             throw new FraudAnalysisProcessingConflictException(transferId, exception);
         }

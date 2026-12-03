@@ -1,6 +1,5 @@
 package com.example.fraud.service;
 
-import com.example.fraud.dto.FraudAnalysisOutcome;
 import com.example.fraud.entity.FraudAnalysis;
 import com.example.fraud.exception.FraudAnalysisNotFoundException;
 import com.example.fraud.exception.FraudAnalysisProcessingConflictException;
@@ -29,21 +28,11 @@ public class FraudAnalysisService {
             String destinationAccountNumber,
             BigDecimal amount
     ) {
-        return analyzeTransferWithOutcome(transferId, sourceAccountNumber, destinationAccountNumber, amount)
-                .analysis();
-    }
-
-    public FraudAnalysisOutcome analyzeTransferWithOutcome(
-            UUID transferId,
-            String sourceAccountNumber,
-            String destinationAccountNumber,
-            BigDecimal amount
-    ) {
         validateTransfer(transferId, sourceAccountNumber, destinationAccountNumber, amount);
 
         Optional<FraudAnalysis> existingAnalysis = fraudAnalysisRepository.findByTransferId(transferId);
         if (existingAnalysis.isPresent()) {
-            return new FraudAnalysisOutcome(existingAnalysis.get(), false);
+            return existingAnalysis.get();
         }
 
         try {
@@ -55,7 +44,6 @@ public class FraudAnalysisService {
             );
         } catch (FraudAnalysisProcessingConflictException exception) {
             return fraudAnalysisRepository.findByTransferId(transferId)
-                    .map(analysis -> new FraudAnalysisOutcome(analysis, false))
                     .orElseThrow(() -> exception);
         }
     }
