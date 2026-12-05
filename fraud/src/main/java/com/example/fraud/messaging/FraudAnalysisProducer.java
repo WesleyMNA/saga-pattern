@@ -1,10 +1,10 @@
 package com.example.fraud.messaging;
 
 import com.example.fraud.event.FraudAnalysisCompleted;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -13,13 +13,24 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class FraudAnalysisProducer {
 
     private static final long CONFIRM_TIMEOUT_SECONDS = 10;
 
     private final RabbitTemplate rabbitTemplate;
+    private final String exchange;
+    private final String routingKey;
+
+    public FraudAnalysisProducer(
+            RabbitTemplate rabbitTemplate,
+            @Value("${fraud.messaging.exchange}") String exchange,
+            @Value("${fraud.messaging.analysis-completed-routing-key}") String routingKey
+    ) {
+        this.rabbitTemplate = rabbitTemplate;
+        this.exchange = exchange;
+        this.routingKey = routingKey;
+    }
 
     public void publish(FraudAnalysisCompleted event) {
         log.info(
@@ -31,8 +42,8 @@ public class FraudAnalysisProducer {
         var correlationData = new CorrelationData(UUID.randomUUID().toString());
         try {
             rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.FRAUD_EXCHANGE,
-                    RabbitMQConfig.FRAUD_ANALYSIS_COMPLETED_ROUTING_KEY,
+                    exchange,
+                    routingKey,
                     event,
                     correlationData
             );

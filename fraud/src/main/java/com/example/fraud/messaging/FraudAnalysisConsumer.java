@@ -21,7 +21,7 @@ public class FraudAnalysisConsumer {
     private final FraudAnalysisProducer fraudAnalysisProducer;
 
     @RabbitListener(
-            queues = RabbitMQConfig.FRAUD_ANALYSIS_REQUESTED_QUEUE,
+            queues = "${fraud.messaging.analysis-requested-queue}",
             containerFactory = "fraudRabbitListenerContainerFactory"
     )
     public void consume(FraudAnalysisRequested request) {

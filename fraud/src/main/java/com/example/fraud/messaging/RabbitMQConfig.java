@@ -14,56 +14,57 @@ import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQConfig {
 
-    public static final String FRAUD_EXCHANGE = "fraud.exchange";
-    public static final String FRAUD_ANALYSIS_REQUESTED_QUEUE = "fraud.analysis.requested.queue";
-    public static final String FRAUD_ANALYSIS_REQUESTED_ROUTING_KEY = "fraud.analysis.requested";
-    public static final String FRAUD_ANALYSIS_COMPLETED_ROUTING_KEY = "fraud.analysis.completed";
-    public static final String FRAUD_ANALYSIS_REQUESTED_DLQ = "fraud.analysis.requested.dlq";
-    public static final String FRAUD_ANALYSIS_REQUESTED_DLQ_ROUTING_KEY =
-            "fraud.analysis.requested.dlq";
-
     @Bean
-    DirectExchange fraudExchange() {
-        return new DirectExchange(FRAUD_EXCHANGE);
+    DirectExchange fraudExchange(@Value("${fraud.messaging.exchange}") String exchangeName) {
+        return new DirectExchange(exchangeName);
     }
 
     @Bean
-    Queue fraudAnalysisRequestedQueue() {
-        return QueueBuilder.durable(FRAUD_ANALYSIS_REQUESTED_QUEUE)
-                .deadLetterExchange(FRAUD_EXCHANGE)
-                .deadLetterRoutingKey(FRAUD_ANALYSIS_REQUESTED_DLQ_ROUTING_KEY)
+    Queue fraudAnalysisRequestedQueue(
+            @Value("${fraud.messaging.analysis-requested-queue}") String queueName,
+            @Value("${fraud.messaging.exchange}") String exchangeName,
+            @Value("${fraud.messaging.analysis-requested-dlq}") String deadLetterRoutingKey
+    ) {
+        return QueueBuilder.durable(queueName)
+                .deadLetterExchange(exchangeName)
+                .deadLetterRoutingKey(deadLetterRoutingKey)
                 .build();
     }
 
     @Bean
-    Queue fraudAnalysisRequestedDeadLetterQueue() {
-        return QueueBuilder.durable(FRAUD_ANALYSIS_REQUESTED_DLQ).build();
+    Queue fraudAnalysisRequestedDeadLetterQueue(
+            @Value("${fraud.messaging.analysis-requested-dlq}") String queueName
+    ) {
+        return QueueBuilder.durable(queueName).build();
     }
 
     @Bean
     Binding fraudAnalysisRequestedBinding(
             @Qualifier("fraudAnalysisRequestedQueue") Queue fraudAnalysisRequestedQueue,
-            DirectExchange fraudExchange
+            DirectExchange fraudExchange,
+            @Value("${fraud.messaging.analysis-requested-routing-key}") String routingKey
     ) {
         return BindingBuilder.bind(fraudAnalysisRequestedQueue)
                 .to(fraudExchange)
-                .with(FRAUD_ANALYSIS_REQUESTED_ROUTING_KEY);
+                .with(routingKey);
     }
 
     @Bean
     Binding fraudAnalysisRequestedDeadLetterBinding(
-            @Qualifier("fraudAnalysisRequestedDeadLetterQueue") Queue fraudAnalysisRequestedDeadLetterQueue,
-            DirectExchange fraudExchange
+            @Qualifier("fraudAnalysisRequestedDeadLetterQueue") Queue deadLetterQueue,
+            DirectExchange fraudExchange,
+            @Value("${fraud.messaging.analysis-requested-dlq}") String routingKey
     ) {
-        return BindingBuilder.bind(fraudAnalysisRequestedDeadLetterQueue)
+        return BindingBuilder.bind(deadLetterQueue)
                 .to(fraudExchange)
-                .with(FRAUD_ANALYSIS_REQUESTED_DLQ_ROUTING_KEY);
+                .with(routingKey);
     }
 
     @Bean
