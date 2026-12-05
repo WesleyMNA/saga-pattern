@@ -88,11 +88,7 @@ public class BankTransferService {
 
     @Transactional
     public BankTransfer failTransfer(UUID transferId, String failureReason) {
-        if (failureReason != null && failureReason.length() > MAX_FAILURE_REASON_LENGTH) {
-            throw new InvalidBankTransferException(
-                    "failureReason must not exceed " + MAX_FAILURE_REASON_LENGTH + " characters"
-            );
-        }
+        validateFailureReasonLength(failureReason);
 
         BankTransfer transfer = findTransferForUpdate(transferId);
         ensureProcessing(transfer);
@@ -102,6 +98,16 @@ public class BankTransferService {
         BankTransfer updatedTransfer = bankTransferRepository.save(transfer);
         log.info("Failed bank transfer transferId={} reason={}", transferId, failureReason);
         return updatedTransfer;
+    }
+
+    @Transactional
+    public BankTransfer recordFailureReason(UUID transferId, String failureReason) {
+        validateFailureReasonLength(failureReason);
+        BankTransfer transfer = findTransferForUpdate(transferId);
+        ensureProcessing(transfer);
+
+        transfer.setFailureReason(failureReason);
+        return bankTransferRepository.save(transfer);
     }
 
     private BankTransfer findTransferForUpdate(UUID transferId) {
@@ -117,6 +123,14 @@ public class BankTransferService {
     private void ensureProcessing(BankTransfer transfer) {
         if (transfer.getStatus() != TransferStatus.PROCESSING) {
             throw new InvalidBankTransferStatusException(transfer.getId(), transfer.getStatus());
+        }
+    }
+
+    private void validateFailureReasonLength(String failureReason) {
+        if (failureReason != null && failureReason.length() > MAX_FAILURE_REASON_LENGTH) {
+            throw new InvalidBankTransferException(
+                    "failureReason must not exceed " + MAX_FAILURE_REASON_LENGTH + " characters"
+            );
         }
     }
 
