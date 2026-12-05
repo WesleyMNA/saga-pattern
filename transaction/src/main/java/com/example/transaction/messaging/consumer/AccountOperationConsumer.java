@@ -1,6 +1,5 @@
 package com.example.transaction.messaging.consumer;
 
-import com.example.transaction.messaging.config.RabbitMQConfig;
 import com.example.transaction.messaging.event.AccountCreditFailed;
 import com.example.transaction.messaging.event.AccountCredited;
 import com.example.transaction.messaging.event.AccountDebitFailed;
@@ -21,7 +20,7 @@ public class AccountOperationConsumer {
     private final SagaOrchestrator sagaOrchestrator;
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_DEBIT_COMPLETED_QUEUE,
+            queues = "${transaction.messaging.account-debit-completed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountDebited(AccountDebited event) {
@@ -34,7 +33,7 @@ public class AccountOperationConsumer {
     }
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_DEBIT_FAILED_QUEUE,
+            queues = "${transaction.messaging.account-debit-failed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountDebitFailed(AccountDebitFailed event) {
@@ -47,7 +46,7 @@ public class AccountOperationConsumer {
     }
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_CREDIT_COMPLETED_QUEUE,
+            queues = "${transaction.messaging.account-credit-completed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountCredited(AccountCredited event) {
@@ -60,7 +59,7 @@ public class AccountOperationConsumer {
     }
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_CREDIT_FAILED_QUEUE,
+            queues = "${transaction.messaging.account-credit-failed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountCreditFailed(AccountCreditFailed event) {
@@ -73,7 +72,7 @@ public class AccountOperationConsumer {
     }
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_DEBIT_REVERSED_QUEUE,
+            queues = "${transaction.messaging.account-debit-reversed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountDebitReversed(AccountDebitReversed event) {
@@ -86,7 +85,7 @@ public class AccountOperationConsumer {
     }
 
     @RabbitListener(
-            queues = RabbitMQConfig.ACCOUNT_DEBIT_REVERSAL_FAILED_QUEUE,
+            queues = "${transaction.messaging.account-debit-reversal-failed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consumeAccountDebitReversalFailed(AccountDebitReversalFailed event) {

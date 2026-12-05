@@ -1,6 +1,6 @@
 package com.example.transaction.messaging.producer;
 
-import com.example.transaction.messaging.config.RabbitMQConfig;
+import com.example.transaction.messaging.config.TransactionMessagingProperties;
 import com.example.transaction.messaging.event.FraudAnalysisRequested;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -9,14 +9,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class FraudAnalysisProducer {
 
-    private static final String FRAUD_ANALYSIS_REQUESTED_ROUTING_KEY = "fraud.analysis.requested";
-
     private final ConfirmedMessagePublisher messagePublisher;
+    private final TransactionMessagingProperties properties;
 
     public void requestFraudAnalysis(FraudAnalysisRequested event) {
         messagePublisher.publish(
-                RabbitMQConfig.FRAUD_EXCHANGE,
-                FRAUD_ANALYSIS_REQUESTED_ROUTING_KEY,
+                properties.getFraudExchange(),
+                properties.getFraudAnalysisRequestedRoutingKey(),
                 event,
                 event.transferId(),
                 event.correlationId(),

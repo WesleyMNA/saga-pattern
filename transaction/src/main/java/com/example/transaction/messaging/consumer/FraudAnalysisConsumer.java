@@ -1,6 +1,5 @@
 package com.example.transaction.messaging.consumer;
 
-import com.example.transaction.messaging.config.RabbitMQConfig;
 import com.example.transaction.messaging.event.FraudAnalysisCompleted;
 import com.example.transaction.saga.SagaOrchestrator;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,7 @@ public class FraudAnalysisConsumer {
     private final SagaOrchestrator sagaOrchestrator;
 
     @RabbitListener(
-            queues = RabbitMQConfig.FRAUD_ANALYSIS_COMPLETED_QUEUE,
+            queues = "${transaction.messaging.fraud-analysis-completed-queue}",
             containerFactory = "transactionRabbitListenerContainerFactory"
     )
     public void consume(FraudAnalysisCompleted event) {

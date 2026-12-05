@@ -21,8 +21,39 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
     dynamic: true
     publisher-confirm-type: correlated
     publisher-returns: true
     template:
       mandatory: true
+
+transaction:
+  messaging:
+    fraud-exchange: ${FRAUD_RABBITMQ_EXCHANGE:fraud.exchange}
+    account-exchange: ${ACCOUNT_RABBITMQ_EXCHANGE:account.exchange}
+    fraud-analysis-completed-queue: ${FRAUD_ANALYSIS_COMPLETED_QUEUE:fraud.analysis.completed.queue}
+    account-debit-completed-queue: ${ACCOUNT_DEBIT_COMPLETED_QUEUE:account.debit.completed.queue}
+    account-debit-failed-queue: ${ACCOUNT_DEBIT_FAILED_QUEUE:account.debit.failed.queue}
+    account-credit-completed-queue: ${ACCOUNT_CREDIT_COMPLETED_QUEUE:account.credit.completed.queue}
+    account-credit-failed-queue: ${ACCOUNT_CREDIT_FAILED_QUEUE:account.credit.failed.queue}
+    account-debit-reversed-queue: ${ACCOUNT_DEBIT_REVERSED_QUEUE:account.debit.reversed.queue}
+    account-debit-reversal-failed-queue: ${ACCOUNT_DEBIT_REVERSAL_FAILED_QUEUE:account.debit.reversal.failed.queue}
+    fraud-analysis-requested-routing-key: ${FRAUD_ANALYSIS_REQUESTED_ROUTING_KEY:fraud.analysis.requested}
+    fraud-analysis-completed-routing-key: ${FRAUD_ANALYSIS_COMPLETED_ROUTING_KEY:fraud.analysis.completed}
+    account-debit-requested-routing-key: ${ACCOUNT_DEBIT_REQUESTED_ROUTING_KEY:account.debit.requested}
+    account-credit-requested-routing-key: ${ACCOUNT_CREDIT_REQUESTED_ROUTING_KEY:account.credit.requested}
+    account-debit-reversal-requested-routing-key: ${ACCOUNT_DEBIT_REVERSAL_REQUESTED_ROUTING_KEY:account.debit.reverse.requested}
+    account-debit-completed-routing-key: ${ACCOUNT_DEBIT_COMPLETED_ROUTING_KEY:account.debit.completed}
+    account-debit-failed-routing-key: ${ACCOUNT_DEBIT_FAILED_ROUTING_KEY:account.debit.failed}
+    account-credit-completed-routing-key: ${ACCOUNT_CREDIT_COMPLETED_ROUTING_KEY:account.credit.completed}
+    account-credit-failed-routing-key: ${ACCOUNT_CREDIT_FAILED_ROUTING_KEY:account.credit.failed}
+    account-debit-reversed-routing-key: ${ACCOUNT_DEBIT_REVERSED_ROUTING_KEY:account.debit.reversed}
+    account-debit-reversal-failed-routing-key: ${ACCOUNT_DEBIT_REVERSAL_FAILED_ROUTING_KEY:account.debit.reversal.failed}
+    fraud-analysis-completed-dlq: ${FRAUD_ANALYSIS_COMPLETED_DLQ:fraud.analysis.completed.dlq}
+    account-debit-completed-dlq: ${ACCOUNT_DEBIT_COMPLETED_DLQ:account.debit.completed.dlq}
+    account-debit-failed-dlq: ${ACCOUNT_DEBIT_FAILED_DLQ:account.debit.failed.dlq}
+    account-credit-completed-dlq: ${ACCOUNT_CREDIT_COMPLETED_DLQ:account.credit.completed.dlq}
+    account-credit-failed-dlq: ${ACCOUNT_CREDIT_FAILED_DLQ:account.credit.failed.dlq}
+    account-debit-reversed-dlq: ${ACCOUNT_DEBIT_REVERSED_DLQ:account.debit.reversed.dlq}
+    account-debit-reversal-failed-dlq: ${ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ:account.debit.reversal.failed.dlq}

@@ -16,40 +16,21 @@ import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableConfigurationProperties(TransactionMessagingProperties.class)
 public class RabbitMQConfig {
 
-    public static final String FRAUD_EXCHANGE = "fraud.exchange";
-    public static final String ACCOUNT_EXCHANGE = "account.exchange";
+    private final TransactionMessagingProperties properties;
 
-    public static final String FRAUD_ANALYSIS_COMPLETED_QUEUE = "fraud.analysis.completed.queue";
-    public static final String ACCOUNT_DEBIT_COMPLETED_QUEUE = "account.debit.completed.queue";
-    public static final String ACCOUNT_DEBIT_FAILED_QUEUE = "account.debit.failed.queue";
-    public static final String ACCOUNT_CREDIT_COMPLETED_QUEUE = "account.credit.completed.queue";
-    public static final String ACCOUNT_CREDIT_FAILED_QUEUE = "account.credit.failed.queue";
-    public static final String ACCOUNT_DEBIT_REVERSED_QUEUE = "account.debit.reversed.queue";
-    public static final String ACCOUNT_DEBIT_REVERSAL_FAILED_QUEUE = "account.debit.reversal.failed.queue";
-
-    public static final String FRAUD_ANALYSIS_COMPLETED_ROUTING_KEY = "fraud.analysis.completed";
-    public static final String ACCOUNT_DEBIT_COMPLETED_ROUTING_KEY = "account.debit.completed";
-    public static final String ACCOUNT_DEBIT_FAILED_ROUTING_KEY = "account.debit.failed";
-    public static final String ACCOUNT_CREDIT_COMPLETED_ROUTING_KEY = "account.credit.completed";
-    public static final String ACCOUNT_CREDIT_FAILED_ROUTING_KEY = "account.credit.failed";
-    public static final String ACCOUNT_DEBIT_REVERSED_ROUTING_KEY = "account.debit.reversed";
-    public static final String ACCOUNT_DEBIT_REVERSAL_FAILED_ROUTING_KEY = "account.debit.reversal.failed";
-
-    private static final String FRAUD_ANALYSIS_COMPLETED_DLQ = "fraud.analysis.completed.dlq";
-    private static final String ACCOUNT_DEBIT_COMPLETED_DLQ = "account.debit.completed.dlq";
-    private static final String ACCOUNT_DEBIT_FAILED_DLQ = "account.debit.failed.dlq";
-    private static final String ACCOUNT_CREDIT_COMPLETED_DLQ = "account.credit.completed.dlq";
-    private static final String ACCOUNT_CREDIT_FAILED_DLQ = "account.credit.failed.dlq";
-    private static final String ACCOUNT_DEBIT_REVERSED_DLQ = "account.debit.reversed.dlq";
-    private static final String ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ = "account.debit.reversal.failed.dlq";
+    public RabbitMQConfig(TransactionMessagingProperties properties) {
+        this.properties = properties;
+    }
 
     @Bean
     @ConditionalOnMissingBean(AmqpAdmin.class)
@@ -66,85 +47,89 @@ public class RabbitMQConfig {
 
     @Bean
     DirectExchange fraudExchange() {
-        return new DirectExchange(FRAUD_EXCHANGE);
+        return new DirectExchange(properties.getFraudExchange());
     }
 
     @Bean
     DirectExchange accountExchange() {
-        return new DirectExchange(ACCOUNT_EXCHANGE);
+        return new DirectExchange(properties.getAccountExchange());
     }
 
     @Bean
     Queue fraudAnalysisCompletedQueue() {
-        return QueueBuilder.durable(FRAUD_ANALYSIS_COMPLETED_QUEUE)
-                .deadLetterExchange(FRAUD_EXCHANGE)
-                .deadLetterRoutingKey(FRAUD_ANALYSIS_COMPLETED_DLQ)
-                .build();
+        return queue(
+                properties.getFraudAnalysisCompletedQueue(),
+                properties.getFraudExchange(),
+                properties.getFraudAnalysisCompletedDlq()
+        );
     }
 
     @Bean
     Queue accountDebitCompletedQueue() {
-        return accountQueue(ACCOUNT_DEBIT_COMPLETED_QUEUE, ACCOUNT_DEBIT_COMPLETED_DLQ);
+        return accountQueue(properties.getAccountDebitCompletedQueue(), properties.getAccountDebitCompletedDlq());
     }
 
     @Bean
     Queue accountDebitFailedQueue() {
-        return accountQueue(ACCOUNT_DEBIT_FAILED_QUEUE, ACCOUNT_DEBIT_FAILED_DLQ);
+        return accountQueue(properties.getAccountDebitFailedQueue(), properties.getAccountDebitFailedDlq());
     }
 
     @Bean
     Queue accountCreditCompletedQueue() {
-        return accountQueue(ACCOUNT_CREDIT_COMPLETED_QUEUE, ACCOUNT_CREDIT_COMPLETED_DLQ);
+        return accountQueue(properties.getAccountCreditCompletedQueue(), properties.getAccountCreditCompletedDlq());
     }
 
     @Bean
     Queue accountCreditFailedQueue() {
-        return accountQueue(ACCOUNT_CREDIT_FAILED_QUEUE, ACCOUNT_CREDIT_FAILED_DLQ);
+        return accountQueue(properties.getAccountCreditFailedQueue(), properties.getAccountCreditFailedDlq());
     }
 
     @Bean
     Queue accountDebitReversedQueue() {
-        return accountQueue(ACCOUNT_DEBIT_REVERSED_QUEUE, ACCOUNT_DEBIT_REVERSED_DLQ);
+        return accountQueue(properties.getAccountDebitReversedQueue(), properties.getAccountDebitReversedDlq());
     }
 
     @Bean
     Queue accountDebitReversalFailedQueue() {
-        return accountQueue(ACCOUNT_DEBIT_REVERSAL_FAILED_QUEUE, ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ);
+        return accountQueue(
+                properties.getAccountDebitReversalFailedQueue(),
+                properties.getAccountDebitReversalFailedDlq()
+        );
     }
 
     @Bean
     Queue fraudAnalysisCompletedDeadLetterQueue() {
-        return QueueBuilder.durable(FRAUD_ANALYSIS_COMPLETED_DLQ).build();
+        return QueueBuilder.durable(properties.getFraudAnalysisCompletedDlq()).build();
     }
 
     @Bean
     Queue accountDebitCompletedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_DEBIT_COMPLETED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountDebitCompletedDlq()).build();
     }
 
     @Bean
     Queue accountDebitFailedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_DEBIT_FAILED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountDebitFailedDlq()).build();
     }
 
     @Bean
     Queue accountCreditCompletedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_CREDIT_COMPLETED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountCreditCompletedDlq()).build();
     }
 
     @Bean
     Queue accountCreditFailedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_CREDIT_FAILED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountCreditFailedDlq()).build();
     }
 
     @Bean
     Queue accountDebitReversedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_DEBIT_REVERSED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountDebitReversedDlq()).build();
     }
 
     @Bean
     Queue accountDebitReversalFailedDeadLetterQueue() {
-        return QueueBuilder.durable(ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ).build();
+        return QueueBuilder.durable(properties.getAccountDebitReversalFailedDlq()).build();
     }
 
     @Bean
@@ -152,7 +137,7 @@ public class RabbitMQConfig {
             @Qualifier("fraudAnalysisCompletedQueue") Queue queue,
             @Qualifier("fraudExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(FRAUD_ANALYSIS_COMPLETED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getFraudAnalysisCompletedRoutingKey());
     }
 
     @Bean
@@ -160,7 +145,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitCompletedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_COMPLETED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitCompletedRoutingKey());
     }
 
     @Bean
@@ -168,7 +153,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitFailedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_FAILED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitFailedRoutingKey());
     }
 
     @Bean
@@ -176,7 +161,7 @@ public class RabbitMQConfig {
             @Qualifier("accountCreditCompletedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_CREDIT_COMPLETED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountCreditCompletedRoutingKey());
     }
 
     @Bean
@@ -184,7 +169,7 @@ public class RabbitMQConfig {
             @Qualifier("accountCreditFailedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_CREDIT_FAILED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountCreditFailedRoutingKey());
     }
 
     @Bean
@@ -192,7 +177,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitReversedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_REVERSED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitReversedRoutingKey());
     }
 
     @Bean
@@ -200,7 +185,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitReversalFailedQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_REVERSAL_FAILED_ROUTING_KEY);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitReversalFailedRoutingKey());
     }
 
     @Bean
@@ -208,7 +193,7 @@ public class RabbitMQConfig {
             @Qualifier("fraudAnalysisCompletedDeadLetterQueue") Queue queue,
             @Qualifier("fraudExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(FRAUD_ANALYSIS_COMPLETED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getFraudAnalysisCompletedDlq());
     }
 
     @Bean
@@ -216,7 +201,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitCompletedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_COMPLETED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitCompletedDlq());
     }
 
     @Bean
@@ -224,7 +209,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitFailedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_FAILED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitFailedDlq());
     }
 
     @Bean
@@ -232,7 +217,7 @@ public class RabbitMQConfig {
             @Qualifier("accountCreditCompletedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_CREDIT_COMPLETED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountCreditCompletedDlq());
     }
 
     @Bean
@@ -240,7 +225,7 @@ public class RabbitMQConfig {
             @Qualifier("accountCreditFailedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_CREDIT_FAILED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountCreditFailedDlq());
     }
 
     @Bean
@@ -248,7 +233,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitReversedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_REVERSED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitReversedDlq());
     }
 
     @Bean
@@ -256,7 +241,7 @@ public class RabbitMQConfig {
             @Qualifier("accountDebitReversalFailedDeadLetterQueue") Queue queue,
             @Qualifier("accountExchange") DirectExchange exchange
     ) {
-        return BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ);
+        return BindingBuilder.bind(queue).to(exchange).with(properties.getAccountDebitReversalFailedDlq());
     }
 
     @Bean
@@ -289,8 +274,12 @@ public class RabbitMQConfig {
     }
 
     private Queue accountQueue(String queueName, String deadLetterRoutingKey) {
+        return queue(queueName, properties.getAccountExchange(), deadLetterRoutingKey);
+    }
+
+    private Queue queue(String queueName, String deadLetterExchange, String deadLetterRoutingKey) {
         return QueueBuilder.durable(queueName)
-                .deadLetterExchange(ACCOUNT_EXCHANGE)
+                .deadLetterExchange(deadLetterExchange)
                 .deadLetterRoutingKey(deadLetterRoutingKey)
                 .build();
     }

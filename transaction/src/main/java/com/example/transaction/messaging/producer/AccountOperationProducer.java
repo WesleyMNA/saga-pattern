@@ -1,6 +1,6 @@
 package com.example.transaction.messaging.producer;
 
-import com.example.transaction.messaging.config.RabbitMQConfig;
+import com.example.transaction.messaging.config.TransactionMessagingProperties;
 import com.example.transaction.messaging.event.CreditAccountRequested;
 import com.example.transaction.messaging.event.DebitAccountRequested;
 import com.example.transaction.messaging.event.ReverseDebitRequested;
@@ -13,15 +13,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AccountOperationProducer {
 
-    private static final String ACCOUNT_DEBIT_REQUESTED_ROUTING_KEY = "account.debit.requested";
-    private static final String ACCOUNT_CREDIT_REQUESTED_ROUTING_KEY = "account.credit.requested";
-    private static final String ACCOUNT_DEBIT_REVERSE_REQUESTED_ROUTING_KEY = "account.debit.reverse.requested";
-
     private final ConfirmedMessagePublisher messagePublisher;
+    private final TransactionMessagingProperties properties;
 
     public void requestDebit(DebitAccountRequested event) {
         publish(
-                ACCOUNT_DEBIT_REQUESTED_ROUTING_KEY,
+                properties.getAccountDebitRequestedRoutingKey(),
                 event,
                 event.transferId(),
                 event.correlationId(),
@@ -31,7 +28,7 @@ public class AccountOperationProducer {
 
     public void requestCredit(CreditAccountRequested event) {
         publish(
-                ACCOUNT_CREDIT_REQUESTED_ROUTING_KEY,
+                properties.getAccountCreditRequestedRoutingKey(),
                 event,
                 event.transferId(),
                 event.correlationId(),
@@ -41,7 +38,7 @@ public class AccountOperationProducer {
 
     public void requestDebitReversal(ReverseDebitRequested event) {
         publish(
-                ACCOUNT_DEBIT_REVERSE_REQUESTED_ROUTING_KEY,
+                properties.getAccountDebitReversalRequestedRoutingKey(),
                 event,
                 event.transferId(),
                 event.correlationId(),
@@ -51,7 +48,7 @@ public class AccountOperationProducer {
 
     private void publish(String routingKey, Object event, UUID transferId, UUID correlationId, UUID operationId) {
         messagePublisher.publish(
-                RabbitMQConfig.ACCOUNT_EXCHANGE,
+                properties.getAccountExchange(),
                 routingKey,
                 event,
                 transferId,
