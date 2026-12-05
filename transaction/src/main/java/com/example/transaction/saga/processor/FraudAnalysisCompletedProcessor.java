@@ -1,7 +1,6 @@
 package com.example.transaction.saga.processor;
 
 import com.example.transaction.entity.TransferSaga;
-import com.example.transaction.exception.BankTransferNotFoundException;
 import com.example.transaction.exception.InvalidBankTransferException;
 import com.example.transaction.messaging.event.FraudAnalysisCompleted;
 import com.example.transaction.repository.TransferSagaRepository;
@@ -10,27 +9,33 @@ import com.example.transaction.saga.SagaEventProcessor;
 import com.example.transaction.saga.SagaStatus;
 import com.example.transaction.saga.SagaStep;
 import com.example.transaction.service.BankTransferService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
-public class FraudAnalysisCompletedProcessor implements SagaEventProcessor<FraudAnalysisCompleted> {
-
-    private static final String APPROVED = "APPROVED";
-    private static final String REJECTED = "REJECTED";
-    private static final int MAX_FAILURE_REASON_LENGTH = 500;
+public class FraudAnalysisCompletedProcessor extends SagaEventProcessorSupport
+        implements SagaEventProcessor<FraudAnalysisCompleted> {
 
     private final TransferSagaRepository transferSagaRepository;
     private final BankTransferService bankTransferService;
     private final SagaCommandProducer sagaCommandProducer;
+
+    public FraudAnalysisCompletedProcessor(
+            TransferSagaRepository transferSagaRepository,
+            BankTransferService bankTransferService,
+            SagaCommandProducer sagaCommandProducer
+    ) {
+        super(transferSagaRepository);
+        this.transferSagaRepository = transferSagaRepository;
+        this.bankTransferService = bankTransferService;
+        this.sagaCommandProducer = sagaCommandProducer;
+    }
 
     @Override
     public Class<FraudAnalysisCompleted> eventType() {
@@ -40,43 +45,21 @@ public class FraudAnalysisCompletedProcessor implements SagaEventProcessor<Fraud
     @Override
     @Transactional
     public void process(FraudAnalysisCompleted event) {
-        validateEvent(event);
-
-        TransferSaga saga = transferSagaRepository.findByTransferIdForUpdate(event.transferId())
-                .orElseThrow(() -> new BankTransferNotFoundException(event.transferId()));
-
-        if (!saga.getCorrelationId().equals(event.correlationId())) {
-            log.warn(
-                    "Ignoring fraud analysis event with stale correlation transferId={} correlationId={}",
-                    event.transferId(),
-                    event.correlationId()
-            );
+        validateStatus(event);
+        var currentSaga = findCurrentSaga(
+                event.transferId(),
+                event.correlationId(),
+                SagaStatus.RUNNING,
+                SagaStep.FRAUD_ANALYSIS
+        );
+        if (currentSaga.isEmpty()) {
             return;
         }
-
-        if (saga.getStatus() != SagaStatus.RUNNING) {
-            log.info(
-                    "Ignoring fraud analysis event for finalized saga transferId={} correlationId={} status={}",
-                    event.transferId(),
-                    event.correlationId(),
-                    saga.getStatus()
-            );
-            return;
-        }
-
-        if (saga.getCurrentStep() != SagaStep.FRAUD_ANALYSIS) {
-            log.info(
-                    "Ignoring duplicate or outdated fraud analysis event transferId={} correlationId={} currentStep={}",
-                    event.transferId(),
-                    event.correlationId(),
-                    saga.getCurrentStep()
-            );
-            return;
-        }
+        TransferSaga saga = currentSaga.get();
 
         switch (event.status()) {
-            case APPROVED -> handleApproved(saga, event);
-            case REJECTED -> handleRejected(saga, event);
+            case "APPROVED" -> handleApproved(saga, event);
+            case "REJECTED" -> handleRejected(saga, event);
             default -> throw new InvalidBankTransferException(
                     "Fraud analysis status must be APPROVED or REJECTED"
             );
@@ -93,17 +76,14 @@ public class FraudAnalysisCompletedProcessor implements SagaEventProcessor<Fraud
                 saga.getId()
         );
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                log.info(
-                        "Requesting source debit after fraud approval transferId={} correlationId={} sagaId={}",
-                        event.transferId(),
-                        event.correlationId(),
-                        saga.getId()
-                );
-                sagaCommandProducer.requestDebit(saga.getTransfer());
-            }
+        afterCommit(() -> {
+            log.info(
+                    "Requesting source debit after fraud approval transferId={} correlationId={} sagaId={}",
+                    event.transferId(),
+                    event.correlationId(),
+                    saga.getId()
+            );
+            sagaCommandProducer.requestDebit(saga.getTransfer());
         });
     }
 
@@ -121,7 +101,7 @@ public class FraudAnalysisCompletedProcessor implements SagaEventProcessor<Fraud
         );
     }
 
-    private void validateEvent(FraudAnalysisCompleted event) {
+    private void validateStatus(FraudAnalysisCompleted event) {
         if (event == null || event.transferId() == null) {
             throw new InvalidBankTransferException("transferId is required");
         }
@@ -136,19 +116,9 @@ public class FraudAnalysisCompletedProcessor implements SagaEventProcessor<Fraud
     private String buildFailureReason(List<String> reasons) {
         String failureReason = reasons == null
                 ? ""
-                : reasons.stream()
-                        .filter(reason -> reason != null && !reason.isBlank())
-                        .reduce((first, second) -> first + ", " + second)
-                        .orElse("");
-        if (failureReason.isBlank()) {
-            failureReason = "Fraud analysis rejected";
-        }
-        if (failureReason.length() > MAX_FAILURE_REASON_LENGTH) {
-            throw new InvalidBankTransferException(
-                    "Fraud analysis rejection reasons must not exceed "
-                            + MAX_FAILURE_REASON_LENGTH + " characters"
-            );
-        }
-        return failureReason;
+                : reasons.stream().filter(Objects::nonNull).map(String::trim)
+                        .filter(reason -> !reason.isBlank())
+                        .collect(Collectors.joining(", "));
+        return requiredFailureReason(failureReason, "Fraud analysis rejected");
     }
 }
