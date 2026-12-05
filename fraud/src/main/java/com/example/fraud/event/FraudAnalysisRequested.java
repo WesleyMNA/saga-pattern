@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record FraudAnalysisRequested(
         UUID transferId,
+        UUID correlationId,
         String sourceAccountNumber,
         String destinationAccountNumber,
         BigDecimal amount

@@ -42,7 +42,8 @@ public class FraudAnalysisConsumer {
 
             fraudAnalysisProducer.publish(new FraudAnalysisCompleted(
                     analysis.getTransferId(),
-                    analysis.getStatus(),
+                    request.correlationId(),
+                    analysis.getStatus().name(),
                     reasons,
                     analysis.getCreatedAt()
             ));
