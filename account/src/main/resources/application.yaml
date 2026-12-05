@@ -16,3 +16,32 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+account:
+  messaging:
+    exchange: ${ACCOUNT_RABBITMQ_EXCHANGE:account.exchange}
+    debit-requested-queue: ${ACCOUNT_DEBIT_REQUESTED_QUEUE:account.debit.requested.queue}
+    credit-requested-queue: ${ACCOUNT_CREDIT_REQUESTED_QUEUE:account.credit.requested.queue}
+    debit-reversal-requested-queue: ${ACCOUNT_DEBIT_REVERSAL_REQUESTED_QUEUE:account.debit.reverse.requested.queue}
+    debit-requested-routing-key: ${ACCOUNT_DEBIT_REQUESTED_ROUTING_KEY:account.debit.requested}
+    credit-requested-routing-key: ${ACCOUNT_CREDIT_REQUESTED_ROUTING_KEY:account.credit.requested}
+    debit-reversal-requested-routing-key: ${ACCOUNT_DEBIT_REVERSAL_REQUESTED_ROUTING_KEY:account.debit.reverse.requested}
+    debit-completed-routing-key: ${ACCOUNT_DEBIT_COMPLETED_ROUTING_KEY:account.debit.completed}
+    debit-failed-routing-key: ${ACCOUNT_DEBIT_FAILED_ROUTING_KEY:account.debit.failed}
+    credit-completed-routing-key: ${ACCOUNT_CREDIT_COMPLETED_ROUTING_KEY:account.credit.completed}
+    credit-failed-routing-key: ${ACCOUNT_CREDIT_FAILED_ROUTING_KEY:account.credit.failed}
+    debit-reversed-routing-key: ${ACCOUNT_DEBIT_REVERSED_ROUTING_KEY:account.debit.reversed}
+    debit-reversal-failed-routing-key: ${ACCOUNT_DEBIT_REVERSAL_FAILED_ROUTING_KEY:account.debit.reversal.failed}
+    debit-requested-dlq: ${ACCOUNT_DEBIT_REQUESTED_DLQ:account.debit.requested.dlq}
+    credit-requested-dlq: ${ACCOUNT_CREDIT_REQUESTED_DLQ:account.credit.requested.dlq}
+    debit-reversal-requested-dlq: ${ACCOUNT_DEBIT_REVERSAL_REQUESTED_DLQ:account.debit.reverse.requested.dlq}
