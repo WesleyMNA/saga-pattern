@@ -1,11 +1,16 @@
 package com.example.transaction.service;
 
 import com.example.transaction.entity.BankTransfer;
+import com.example.transaction.entity.TransferSaga;
 import com.example.transaction.enums.TransferStatus;
 import com.example.transaction.exception.BankTransferNotFoundException;
 import com.example.transaction.exception.InvalidBankTransferException;
 import com.example.transaction.exception.InvalidBankTransferStatusException;
 import com.example.transaction.repository.BankTransferRepository;
+import com.example.transaction.repository.TransferSagaRepository;
+import com.example.transaction.saga.SagaStartAfterCommit;
+import com.example.transaction.saga.SagaStatus;
+import com.example.transaction.saga.SagaStep;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +28,8 @@ public class BankTransferService {
     private static final int MAX_FAILURE_REASON_LENGTH = 500;
 
     private final BankTransferRepository bankTransferRepository;
+    private final TransferSagaRepository transferSagaRepository;
+    private final SagaStartAfterCommit sagaStartAfterCommit;
 
     @Transactional
     public BankTransfer createTransfer(
@@ -38,8 +45,21 @@ public class BankTransferService {
                 amount,
                 TransferStatus.PROCESSING
         );
-        BankTransfer savedTransfer = bankTransferRepository.save(transfer);
-        log.info("Created bank transfer transferId={} status={}", savedTransfer.getId(), savedTransfer.getStatus());
+        BankTransfer savedTransfer = bankTransferRepository.saveAndFlush(transfer);
+
+        TransferSaga saga = new TransferSaga(savedTransfer, SagaStep.FRAUD_ANALYSIS, SagaStatus.RUNNING);
+        TransferSaga savedSaga = transferSagaRepository.saveAndFlush(saga);
+
+        log.info(
+                "Created bank transfer and saga transferId={} sagaId={} transferStatus={} sagaStatus={}",
+                savedTransfer.getId(),
+                savedSaga.getId(),
+                savedTransfer.getStatus(),
+                savedSaga.getStatus()
+        );
+
+        sagaStartAfterCommit.register(savedTransfer, savedSaga.getId());
+
         return savedTransfer;
     }
 

@@ -1,15 +1,11 @@
 package com.example.transaction.saga;
 
-import com.example.transaction.messaging.event.AccountCreditFailed;
-import com.example.transaction.messaging.event.AccountCredited;
-import com.example.transaction.messaging.event.AccountDebitFailed;
-import com.example.transaction.messaging.event.AccountDebitReversalFailed;
-import com.example.transaction.messaging.event.AccountDebitReversed;
-import com.example.transaction.messaging.event.AccountDebited;
-import com.example.transaction.messaging.event.FraudAnalysisCompleted;
+import com.example.transaction.messaging.event.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class SagaOrchestrator {
 
     public void handleFraudAnalysisCompleted(FraudAnalysisCompleted event) {

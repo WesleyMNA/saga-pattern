@@ -31,6 +31,12 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TransferSaga {
 
+    public TransferSaga(BankTransfer transfer, SagaStep currentStep, SagaStatus status) {
+        this.transfer = transfer;
+        this.currentStep = currentStep;
+        this.status = status;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, updatable = false)
