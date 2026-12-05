@@ -1,6 +1,5 @@
-package com.example.transaction.domain;
+package com.example.transaction.entity;
 
-import com.example.transaction.entity.BankTransfer;
 import com.example.transaction.saga.SagaStatus;
 import com.example.transaction.saga.SagaStep;
 import jakarta.persistence.Column;

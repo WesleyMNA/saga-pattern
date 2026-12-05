@@ -1,6 +1,6 @@
 package com.example.transaction.saga;
 
-import com.example.transaction.domain.TransferSaga;
+import com.example.transaction.entity.TransferSaga;
 import com.example.transaction.entity.BankTransfer;
 import com.example.transaction.messaging.event.CreditAccountRequested;
 import com.example.transaction.messaging.event.DebitAccountRequested;

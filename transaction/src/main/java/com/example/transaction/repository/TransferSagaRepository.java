@@ -1,6 +1,6 @@
 package com.example.transaction.repository;
 
-import com.example.transaction.domain.TransferSaga;
+import com.example.transaction.entity.TransferSaga;
 import com.example.transaction.saga.SagaStatus;
 import com.example.transaction.saga.SagaStep;
 import org.springframework.data.jpa.repository.JpaRepository;
