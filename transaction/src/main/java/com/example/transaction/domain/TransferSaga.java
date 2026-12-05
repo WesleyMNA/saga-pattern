@@ -13,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -48,6 +49,18 @@ public class TransferSaga {
     @Column(name = "status", nullable = false, length = 30)
     private SagaStatus status;
 
+    @Column(name = "correlation_id", nullable = false, updatable = false)
+    private UUID correlationId;
+
+    @Column(name = "debit_operation_id", nullable = false, updatable = false)
+    private UUID debitOperationId;
+
+    @Column(name = "credit_operation_id", nullable = false, updatable = false)
+    private UUID creditOperationId;
+
+    @Column(name = "debit_reversal_operation_id", nullable = false, updatable = false)
+    private UUID debitReversalOperationId;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -55,4 +68,20 @@ public class TransferSaga {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void initializeCommandIdentifiers() {
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID();
+        }
+        if (debitOperationId == null) {
+            debitOperationId = UUID.randomUUID();
+        }
+        if (creditOperationId == null) {
+            creditOperationId = UUID.randomUUID();
+        }
+        if (debitReversalOperationId == null) {
+            debitReversalOperationId = UUID.randomUUID();
+        }
+    }
 }
