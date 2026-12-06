@@ -28,7 +28,8 @@ class ConfirmedMessagePublisher {
             UUID correlationId,
             UUID operationId
     ) {
-        CorrelationData confirmation = new CorrelationData(UUID.randomUUID().toString());
+        String confirmationId = operationId == null ? UUID.randomUUID().toString() : operationId.toString();
+        CorrelationData confirmation = new CorrelationData(confirmationId);
         log.info(
                 "Publishing message exchange={} routingKey={} transferId={} correlationId={} operationId={}",
                 exchange,
@@ -41,14 +42,14 @@ class ConfirmedMessagePublisher {
         try {
             rabbitTemplate.convertAndSend(exchange, routingKey, event, confirmation);
             var confirm = confirmation.getFuture().get(CONFIRM_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            if (!confirm.ack()) {
-                throw new IllegalStateException(
-                        "RabbitMQ did not confirm message publication to " + exchange + "/" + routingKey
+            if (confirmation.getReturned() != null) {
+                throw new UnroutableMessageException(
+                        "RabbitMQ returned message for " + exchange + "/" + routingKey
                 );
             }
-            if (confirmation.getReturned() != null) {
-                throw new IllegalStateException(
-                        "RabbitMQ did not route message to " + exchange + "/" + routingKey
+            if (!confirm.ack()) {
+                throw new BrokerNegativeAcknowledgementException(
+                        "RabbitMQ did not confirm message publication to " + exchange + "/" + routingKey
                 );
             }
 

@@ -6,6 +6,7 @@ import com.example.transaction.enums.TransferStatus;
 import com.example.transaction.exception.BankTransferNotFoundException;
 import com.example.transaction.exception.InvalidBankTransferException;
 import com.example.transaction.exception.InvalidBankTransferStatusException;
+import com.example.transaction.messaging.producer.NotificationProducer;
 import com.example.transaction.repository.BankTransferRepository;
 import com.example.transaction.repository.TransferSagaRepository;
 import com.example.transaction.saga.SagaStartAfterCommit;
@@ -30,6 +31,7 @@ public class BankTransferService {
     private final BankTransferRepository bankTransferRepository;
     private final TransferSagaRepository transferSagaRepository;
     private final SagaStartAfterCommit sagaStartAfterCommit;
+    private final NotificationProducer notificationProducer;
 
     @Transactional
     public BankTransfer createTransfer(
@@ -82,6 +84,7 @@ public class BankTransferService {
         transfer.setStatus(TransferStatus.COMPLETED);
         transfer.setFailureReason(null);
         BankTransfer updatedTransfer = bankTransferRepository.save(transfer);
+        notificationProducer.publishTransferCompleted(updatedTransfer, findCorrelationId(transferId));
         log.info("Completed bank transfer transferId={}", transferId);
         return updatedTransfer;
     }
@@ -96,6 +99,7 @@ public class BankTransferService {
         transfer.setStatus(TransferStatus.FAILED);
         transfer.setFailureReason(failureReason);
         BankTransfer updatedTransfer = bankTransferRepository.save(transfer);
+        notificationProducer.publishTransferFailed(updatedTransfer, findCorrelationId(transferId));
         log.info("Failed bank transfer transferId={} reason={}", transferId, failureReason);
         return updatedTransfer;
     }
@@ -118,6 +122,12 @@ public class BankTransferService {
         log.info("Updating bank transfer transferId={}", transferId);
         return bankTransferRepository.findByIdForUpdate(transferId)
                 .orElseThrow(() -> new BankTransferNotFoundException(transferId));
+    }
+
+    private UUID findCorrelationId(UUID transferId) {
+        return transferSagaRepository.findByTransfer_Id(transferId)
+                .orElseThrow(() -> new BankTransferNotFoundException(transferId))
+                .getCorrelationId();
     }
 
     private void ensureProcessing(BankTransfer transfer) {

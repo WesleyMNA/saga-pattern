@@ -12,7 +12,7 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
-    show-sql: true
+    show-sql: ${SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -57,3 +57,10 @@ transaction:
     account-credit-failed-dlq: ${ACCOUNT_CREDIT_FAILED_DLQ:account.credit.failed.dlq}
     account-debit-reversed-dlq: ${ACCOUNT_DEBIT_REVERSED_DLQ:account.debit.reversed.dlq}
     account-debit-reversal-failed-dlq: ${ACCOUNT_DEBIT_REVERSAL_FAILED_DLQ:account.debit.reversal.failed.dlq}
+    notification-exchange: ${NOTIFICATION_RABBITMQ_EXCHANGE:notification.exchange}
+    notification-transfer-completed-routing-key: ${NOTIFICATION_TRANSFER_COMPLETED_ROUTING_KEY:notification.transfer.completed}
+    notification-transfer-failed-routing-key: ${NOTIFICATION_TRANSFER_FAILED_ROUTING_KEY:notification.transfer.failed}
+    notification-outbox-poll-interval-ms: ${NOTIFICATION_OUTBOX_POLL_INTERVAL_MS:1000}
+    notification-outbox-initial-retry-ms: ${NOTIFICATION_OUTBOX_INITIAL_RETRY_MS:1000}
+    notification-outbox-max-retry-ms: ${NOTIFICATION_OUTBOX_MAX_RETRY_MS:60000}
+    notification-outbox-claim-lease-ms: ${NOTIFICATION_OUTBOX_CLAIM_LEASE_MS:60000}

@@ -58,7 +58,7 @@ public class AccountDebitReversalFailedProcessor extends SagaEventProcessorSuppo
         String failureReason = appendFailureReason(existingFailure, compensationFailure);
         saga.setStatus(SagaStatus.COMPENSATION_FAILED);
         saga.setCurrentStep(SagaStep.COMPENSATE_DEBIT);
-        bankTransferService.recordFailureReason(event.transferId(), failureReason);
+        bankTransferService.failTransfer(event.transferId(), failureReason);
         transferSagaRepository.saveAndFlush(saga);
         log.error(
                 "Debit reversal failed; saga requires recovery transferId={} correlationId={} "

@@ -11,6 +11,13 @@ public class TransactionMessagingProperties {
 
     private String fraudExchange;
     private String accountExchange;
+    private String notificationExchange;
+    private String notificationTransferCompletedRoutingKey;
+    private String notificationTransferFailedRoutingKey;
+    private long notificationOutboxPollIntervalMs;
+    private long notificationOutboxInitialRetryMs;
+    private long notificationOutboxMaxRetryMs;
+    private long notificationOutboxClaimLeaseMs;
 
     private String fraudAnalysisCompletedQueue;
     private String accountDebitCompletedQueue;
