@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: notification
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+notification:
+  messaging:
+    exchange: ${NOTIFICATION_RABBITMQ_EXCHANGE:notification.exchange}
+    dead-letter-exchange: ${NOTIFICATION_RABBITMQ_DLX:notification.dlx}
+    transfer-completed-queue: ${NOTIFICATION_TRANSFER_COMPLETED_QUEUE:notification.transfer.completed.queue}
+    transfer-completed-routing-key: ${NOTIFICATION_TRANSFER_COMPLETED_ROUTING_KEY:notification.transfer.completed}
+    transfer-completed-dlq: ${NOTIFICATION_TRANSFER_COMPLETED_DLQ:notification.transfer.completed.dlq}
+    transfer-completed-dlq-routing-key: ${NOTIFICATION_TRANSFER_COMPLETED_DLQ_ROUTING_KEY:notification.transfer.completed.dlq}
+    transfer-failed-queue: ${NOTIFICATION_TRANSFER_FAILED_QUEUE:notification.transfer.failed.queue}
+    transfer-failed-routing-key: ${NOTIFICATION_TRANSFER_FAILED_ROUTING_KEY:notification.transfer.failed}
+    transfer-failed-dlq: ${NOTIFICATION_TRANSFER_FAILED_DLQ:notification.transfer.failed.dlq}
+    transfer-failed-dlq-routing-key: ${NOTIFICATION_TRANSFER_FAILED_DLQ_ROUTING_KEY:notification.transfer.failed.dlq}
+    retry:
+      max-retries: ${NOTIFICATION_RABBITMQ_RETRY_MAX_RETRIES:2}
+      initial-interval: ${NOTIFICATION_RABBITMQ_RETRY_INITIAL_INTERVAL:1000}
+      multiplier: ${NOTIFICATION_RABBITMQ_RETRY_MULTIPLIER:2.0}
+      max-interval: ${NOTIFICATION_RABBITMQ_RETRY_MAX_INTERVAL:5000}
