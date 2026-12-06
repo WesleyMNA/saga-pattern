@@ -142,7 +142,8 @@ public class RabbitMQConfig {
     SimpleRabbitListenerContainerFactory notificationRabbitListenerContainerFactory(
             ConnectionFactory connectionFactory,
             MessageConverter notificationMessageConverter,
-            StatelessRetryOperationsInterceptor notificationListenerRetryInterceptor
+            StatelessRetryOperationsInterceptor notificationListenerRetryInterceptor,
+            @Value("${spring.rabbitmq.listener.simple.auto-startup:true}") boolean autoStartup
     ) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
@@ -150,6 +151,7 @@ public class RabbitMQConfig {
         factory.setAcknowledgeMode(AcknowledgeMode.AUTO);
         factory.setAdviceChain(notificationListenerRetryInterceptor);
         factory.setDefaultRequeueRejected(false);
+        factory.setAutoStartup(autoStartup);
         return factory;
     }
 }

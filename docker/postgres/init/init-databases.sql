@@ -1,3 +1,4 @@
 CREATE DATABASE account;
 CREATE DATABASE fraud;
 CREATE DATABASE transactions;
+CREATE DATABASE notification;
