@@ -43,8 +43,17 @@ public class NotificationService {
         ));
 
         log.info(
-                "Transfer completed notification processed transferId={} correlationId={} "
-                        + "sourceAccountNumber={} destinationAccountNumber={} amount={} occurredAt={}",
+                """
+                        +--------------------------------------------------+
+                        |          TRANSFERENCIA CONCLUIDA                 |
+                        +--------------------------------------------------+
+                        | Transferencia : {}
+                        | Correlacao    : {}
+                        | Origem        : {}
+                        | Destino       : {}
+                        | Valor         : {}
+                        | Data          : {}
+                        +--------------------------------------------------+""",
                 event.transferId(),
                 event.correlationId(),
                 event.sourceAccountNumber(),
@@ -55,8 +64,16 @@ public class NotificationService {
     }
 
     private void logSkip(UUID transferId, NotificationEventType type) {
-        log.info("Skipping duplicate transfer notification transferId={} eventType={}",
-                transferId, type);
+        log.info(
+                """
+                        +--------------------------------------------------+
+                        | [JA PROCESSADA]                                  |
+                        | Transferencia : {}
+                        | Resultado     : {}
+                        +--------------------------------------------------+""",
+                transferId,
+                type
+        );
     }
 
     @Transactional
@@ -82,8 +99,18 @@ public class NotificationService {
         ));
 
         log.info(
-                "Transfer failed notification processed transferId={} correlationId={} "
-                        + "sourceAccountNumber={} destinationAccountNumber={} amount={} failureReason={} occurredAt={}",
+                """
+                        +--------------------------------------------------+
+                        |             TRANSFERENCIA FALHOU                 |
+                        +--------------------------------------------------+
+                        | Transferencia : {}
+                        | Correlacao    : {}
+                        | Origem        : {}
+                        | Destino       : {}
+                        | Valor         : {}
+                        | Motivo        : {}
+                        | Data          : {}
+                        +--------------------------------------------------+""",
                 event.transferId(),
                 event.correlationId(),
                 event.sourceAccountNumber(),
